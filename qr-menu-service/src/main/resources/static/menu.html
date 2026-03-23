@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Menü | QR</title>
+	<link rel="icon" type="image/png" href="/uploads/menu.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        :root { --prm: #e67e22; --dark: #0f172a; --bg: #f8fafc; }
+        
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        body { 
+            font-family: 'Outfit', sans-serif; 
+            margin: 0; 
+            background: var(--bg); 
+            padding-bottom: 110px; 
+            color: var(--dark);
+            overflow-x: hidden;
+        }
+        
+        /* Sticky Üst Alan */
+        .sticky-top-area {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            background: var(--bg);
+        }
+
+        /* Header */
+        .header { 
+            background: linear-gradient(135deg, var(--prm), #d35400); 
+            color: white; 
+            padding: 25px 15px 40px 15px; 
+            text-align: center; 
+            border-radius: 0 0 30px 30px; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            position: relative;
+        }
+        .header h1 { margin: 0; font-size: 1.5rem; font-weight: 800; letter-spacing: -0.5px; min-height: 1.5rem; }
+        
+        /* Garson Çağır Butonu */
+        .btn-waiter-call {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-80%);
+            background: rgba(255,255,255,0.25);
+            border: 1px solid rgba(255,255,255,0.4);
+            color: white;
+            padding: 6px 10px;
+            border-radius: 10px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            cursor: pointer;
+            backdrop-filter: blur(5px);
+            transition: 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            z-index: 10;
+        }
+        .btn-waiter-call:active { transform: translateY(-80%) scale(0.9); background: rgba(255,255,255,0.4); }
+
+        .table-info { 
+            margin-top: 8px; 
+            background: rgba(255,255,255,0.2); 
+            backdrop-filter: blur(8px); 
+            display: inline-block; 
+            padding: 4px 15px; 
+            border-radius: 15px; 
+            font-weight: 600; 
+            font-size: 0.8rem;
+        }
+
+        /* Arama Alanı */
+        .search-container {
+            padding: 0 20px;
+            margin-top: -20px;
+            position: relative;
+            z-index: 1001;
+        }
+        .search-box {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.06);
+            display: flex;
+            align-items: center;
+            padding: 2px 15px;
+            border: 1px solid rgba(0,0,0,0.05);
+        }
+        .search-box i { color: #94a3b8; font-size: 0.9rem; }
+        .search-box input {
+            width: 100%;
+            padding: 12px 10px;
+            border: none;
+            outline: none;
+            font-family: 'Outfit';
+            font-size: 0.9rem;
+            background: transparent;
+        }
+
+        /* Kategori Barı */
+        .category-wrapper {
+            background: var(--bg);
+            padding: 15px 0 10px 0;
+        }
+        .category-scroll {
+            display: flex; 
+            overflow-x: auto; 
+            white-space: nowrap;
+            padding: 0 20px; 
+            gap: 8px; 
+            scrollbar-width: none; 
+        }
+        .category-scroll::-webkit-scrollbar { display: none; }
+        
+        .cat-btn {
+            background: white; 
+            border: 1px solid rgba(0,0,0,0.05); 
+            padding: 8px 18px;
+            border-radius: 12px; 
+            font-weight: 600; 
+            cursor: pointer;
+            transition: 0.2s; 
+            color: #64748b;
+            font-size: 0.85rem;
+        }
+        .cat-btn.active { 
+            background: var(--prm); 
+            color: white; 
+            border-color: var(--prm); 
+            box-shadow: 0 4px 12px rgba(230, 126, 34, 0.2); 
+        }
+
+        /* Ürün Listesi */
+        .container { padding: 0 15px; max-width: 600px; margin: auto; }
+        
+        .product-card { 
+            background: white; 
+            margin-bottom: 12px; 
+            padding: 12px; 
+            border-radius: 20px; 
+            display: flex; 
+            align-items: center; 
+            gap: 12px; 
+            box-shadow: 0 4px 10px rgba(0,0,0,0.02);
+        }
+
+        .product-img { 
+            width: 75px; 
+            height: 75px; 
+            border-radius: 15px; 
+            object-fit: cover; 
+            background: #f1f5f9; 
+            flex-shrink: 0;
+        }
+        
+        .product-info { flex: 1; min-width: 0; }
+        .product-info h3 { 
+            margin: 0; 
+            font-size: 1rem; 
+            font-weight: 600; 
+            white-space: nowrap; 
+            overflow: hidden; 
+            text-overflow: ellipsis; 
+        }
+        .price-tag { color: var(--prm); font-weight: 800; font-size: 1rem; display: block; margin-top: 4px; }
+
+        /* Miktar Kontrolü */
+        .qty-ctrl { 
+            display: flex; 
+            align-items: center; 
+            gap: 10px; 
+            background: #f8fafc; 
+            padding: 5px; 
+            border-radius: 12px;
+            border: 1px solid #f1f5f9;
+        }
+        .q-btn { 
+            border: none; 
+            width: 30px; 
+            height: 30px; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+        }
+        .btn-m { background: white; color: var(--dark); box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .btn-p { background: var(--prm); color: white; }
+        .q-val { font-weight: 800; min-width: 18px; text-align: center; font-size: 0.9rem; }
+
+        /* Alt Sepet Barı */
+        .cart-bar { 
+            position: fixed; 
+            bottom: 20px; 
+            left: 15px; 
+            right: 15px; 
+            background: var(--dark); 
+            color: white; 
+            padding: 15px 20px; 
+            border-radius: 20px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            visibility: hidden; 
+            opacity: 0; 
+            transform: translateY(20px); 
+            transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+            z-index: 2000;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+        .cart-bar.active { visibility: visible; opacity: 1; transform: translateY(0); }
+        
+        .btn-order { 
+            background: #27ae60; 
+            color: white; 
+            border: none; 
+            padding: 10px 20px; 
+            border-radius: 12px; 
+            font-weight: 700; 
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+
+        /* Yükleme ve Boş Durum */
+        .loading-icon { color: var(--prm); font-size: 1.5rem; margin-top: 50px; }
+    </style>
+</head>
+<body>
+
+<div class="sticky-top-area">
+    <div class="header">
+        <button class="btn-waiter-call" onclick="callWaiter()"><i class="fas fa-bell"></i> Garson Çağır</button>
+        <h1 id="res-name"></h1>
+        <div class="table-info"><i class="fas fa-utensils me-1"></i> Masa <span id="display-table">...</span></div>
+    </div>
+
+    <div class="search-container">
+        <div class="search-box">
+            <i class="fas fa-search"></i>
+            <input type="text" id="menu-search" onkeyup="searchMenu()" placeholder="Lezzetli bir şeyler ara..." autocomplete="off">
+        </div>
+    </div>
+
+    <div class="category-wrapper">
+        <div class="category-scroll" id="category-list">
+            <button class="cat-btn active" onclick="filterMenu('all', this)">Hepsi</button>
+        </div>
+    </div>
+</div>
+
+<div class="container" id="menu-container">
+    <div class="text-center py-5 loading-icon text-center"><i class="fas fa-circle-notch fa-spin"></i></div>
+</div>
+
+<div id="cart-bar" class="cart-bar">
+    <div>
+        <div id="total-val" style="font-weight: 800; font-size: 1.2rem; color: #2ecc71;">0.00 TL</div>
+        <small style="opacity: 0.7; font-size: 0.7rem;">Toplam Tutar</small>
+    </div>
+    <button class="btn-order" onclick="submitOrder()">Siparişi Tamamla</button>
+</div>
+
+<script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const RES_ID = urlParams.get('resId') || "1"; 
+    const tableNo = urlParams.get('masa') || "1";
+    const API_BASE = window.location.origin + "/api";
+    
+    let cart = {};
+    let allProducts = [];
+
+    document.getElementById('display-table').innerText = tableNo;
+
+    async function init() {
+        try {
+            // İŞLETME İSMİNİ GETİR
+            const resInfo = await fetch(`${API_BASE}/restaurants/${RES_ID}`);
+            if(resInfo.ok) {
+                const restaurant = await resInfo.json();
+                document.getElementById('res-name').innerText = restaurant.name.toUpperCase();
+                document.title = "Menü | " + restaurant.name;
+            }
+
+            const [pRes, cRes] = await Promise.all([
+                fetch(`${API_BASE}/products/restaurant/${RES_ID}`),
+                fetch(`${API_BASE}/categories/restaurant/${RES_ID}`)
+            ]);
+            
+            if(!pRes.ok || !cRes.ok) throw new Error("Veriler alınamadı");
+
+            allProducts = await pRes.json();
+            const categories = await cRes.json();
+            
+            renderCategories(categories);
+            renderMenu(allProducts);
+        } catch (err) {
+            console.error(err);
+            document.getElementById('menu-container').innerHTML = `<div style="text-align:center; padding:50px; color:red;">Bağlantı Hatası! Lütfen sayfayı yenileyin.</div>`;
+        }
+    }
+
+    function renderCategories(categories) {
+        const catList = document.getElementById('category-list');
+        const catsHtml = categories.map(c => `<button class="cat-btn" onclick="filterMenu(${c.id}, this)">${c.name}</button>`).join('');
+        catList.innerHTML = `<button class="cat-btn active" onclick="filterMenu('all', this)">Hepsi</button>` + catsHtml;
+    }
+
+    function searchMenu() {
+        const term = document.getElementById('menu-search').value.toLowerCase();
+        if(term.length > 0) {
+            document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+            const allBtn = document.querySelector('.cat-btn[onclick*="all"]');
+            if(allBtn) allBtn.classList.add('active');
+        }
+        const filtered = allProducts.filter(p => p.name.toLowerCase().includes(term) && p.available);
+        renderMenu(filtered);
+    }
+
+    function filterMenu(catId, btn) {
+        if(catId !== 'all') document.getElementById('menu-search').value = '';
+        document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const filtered = (catId === 'all') ? allProducts : allProducts.filter(p => p.category && p.category.id === catId);
+        renderMenu(filtered);
+    }
+
+    function renderMenu(products) {
+        const container = document.getElementById('menu-container');
+        const activeItems = products.filter(p => p.available);
+        if (activeItems.length === 0) {
+            container.innerHTML = '<div style="text-align:center; margin-top:40px; color:#94a3b8;">Ürün bulunamadı.</div>';
+            return;
+        }
+        container.innerHTML = activeItems.map(p => `
+            <div class="product-card">
+                <img src="${p.imageUrl || 'https://via.placeholder.com/150'}" class="product-img" onerror="this.src='https://via.placeholder.com/150'">
+                <div class="product-info">
+                    <h3>${p.name}</h3>
+                    <span class="price-tag">${parseFloat(p.price).toFixed(2)} TL</span>
+                </div>
+                <div class="qty-ctrl">
+                    <button class="q-btn btn-m" onclick="updateQty(${p.id}, -1, ${p.price}, '${p.name}')"><i class="fas fa-minus"></i></button>
+                    <span id="q-${p.id}" class="q-val">${cart[p.id] ? cart[p.id].quantity : 0}</span>
+                    <button class="q-btn btn-p" onclick="updateQty(${p.id}, 1, ${p.price}, '${p.name}')"><i class="fas fa-plus"></i></button>
+                </div>
+            </div>`).join('');
+    }
+
+    function updateQty(id, change, price, name) {
+        if (!cart[id]) cart[id] = { id, name, price: parseFloat(price), quantity: 0 };
+        cart[id].quantity += change;
+        if (cart[id].quantity <= 0) delete cart[id];
+        const label = document.getElementById(`q-${id}`);
+        if (label) label.innerText = cart[id] ? cart[id].quantity : 0;
+        renderCartBar();
+    }
+
+    function renderCartBar() {
+        const bar = document.getElementById('cart-bar');
+        let total = 0;
+        for (const id in cart) { total += cart[id].price * cart[id].quantity; }
+        Object.keys(cart).length > 0 ? bar.classList.add('active') : bar.classList.remove('active');
+        document.getElementById('total-val').innerText = total.toFixed(2) + " TL";
+    }
+
+    async function callWaiter() {
+        try {
+            const res = await fetch(`${API_BASE}/orders/waiter-call`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ tableNo: tableNo, restaurantId: RES_ID })
+            });
+            if(res.ok) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Garson Çağrıldı',
+                    text: 'Personelimiz en kısa sürede masanıza gelecektir.',
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+            }
+        } catch (err) {
+            Swal.fire('Hata!', 'Bağlantı sorunu oluştu.', 'error');
+        }
+    }
+
+    async function submitOrder() {
+        if(Object.keys(cart).length === 0) return;
+
+        const orderItems = Object.values(cart).map(item => ({
+            product: { id: parseInt(item.id) },
+            quantity: parseInt(item.quantity),
+            price: parseFloat(item.price)
+        }));
+        const totalSum = Object.values(cart).reduce((s, i) => s + (i.price * i.quantity), 0);
+        
+        const payload = {
+            tableNo: tableNo.toString(),
+            totalPrice: parseFloat(totalSum.toFixed(2)),
+            restaurant: { id: parseInt(RES_ID) },
+            status: "PENDING",
+            items: orderItems
+        };
+
+        try {
+            Swal.fire({ title: 'Gönderiliyor...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            const response = await fetch(`${API_BASE}/orders`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            if (response.ok) {
+                const savedOrder = await response.json();
+                Swal.fire({ icon: 'success', title: 'Tamamdır!', text: 'Siparişiniz iletildi.', timer: 1500, showConfirmButton: false })
+                .then(() => window.location.href = `order-status.html?orderId=${savedOrder.id}`);
+            }
+        } catch (err) { Swal.fire('Hata!', 'Sipariş iletilemedi.', 'error'); }
+    }
+
+    init();
+</script>
+</body>
+</html>

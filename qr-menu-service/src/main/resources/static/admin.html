@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yönetim Paneli | QR Menü SaaS</title>
+    <link rel="icon" type="image/png" href="/uploads/admin.png">
+    
+    <script>
+        // SaaS Güvenlik ve Oturum Kontrolü
+        if (sessionStorage.getItem('userRole') !== 'ADMIN') {
+            window.location.href = 'login.html';
+        }
+
+        const resId = sessionStorage.getItem('restaurantId');
+        if (!resId || resId === "0") {
+            window.location.href = 'login.html';
+        }
+
+        function logout() {
+            sessionStorage.clear();
+            window.location.href = 'login.html'; 
+        }
+    </script>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <style>
+        :root { 
+            --prm: #e67e22; 
+            --dark: #0f172a; 
+            --bg: #f8fafc; 
+            --sidebar-w: 280px; 
+            --card-shadow: 0 10px 30px rgba(0,0,0,0.04);
+        }
+
+        body { 
+            background-color: var(--bg); 
+            font-family: 'Outfit', sans-serif; 
+            margin: 0; 
+            overflow-x: hidden; 
+            color: #334155;
+        }
+
+        .sidebar { 
+            background: var(--dark); 
+            color: white; 
+            height: 100vh; 
+            position: fixed; 
+            width: var(--sidebar-w); 
+            z-index: 1000; 
+            display: flex; 
+            flex-direction: column; 
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .sidebar-brand { 
+            padding: 30px 20px; 
+            text-align: center; 
+            border-bottom: 1px solid rgba(255,255,255,0.05); 
+        }
+
+        .nav-link { 
+            color: #94a3b8; 
+            padding: 14px 20px; 
+            cursor: pointer; 
+            border-radius: 12px; 
+            margin: 4px 15px; 
+            display: flex; 
+            align-items: center; 
+            gap: 12px; 
+            transition: 0.2s; 
+            text-decoration: none; 
+            font-weight: 500;
+        }
+
+        .nav-link:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+        }
+
+        .nav-link.active { 
+            background: var(--prm); 
+            color: white; 
+            box-shadow: 0 4px 15px rgba(230, 126, 34, 0.3);
+        }
+
+        .main-content { 
+            margin-left: var(--sidebar-w); 
+            padding: 40px; 
+            min-height: 100vh; 
+            transition: all 0.3s ease;
+        }
+
+        .section { display: none; animation: slideUp 0.4s ease-out; }
+        .section.active { display: block; }
+
+        @keyframes slideUp { 
+            from { opacity: 0; transform: translateY(20px); } 
+            to { opacity: 1; transform: translateY(0); } 
+        }
+
+        .card { 
+            border: none; 
+            border-radius: 20px; 
+            box-shadow: var(--card-shadow); 
+            margin-bottom: 25px; 
+            background: #fff;
+        }
+
+        .btn-prm { 
+            background: var(--prm); 
+            color: white; 
+            border: none; 
+            padding: 12px 24px; 
+            border-radius: 12px; 
+            font-weight: 600; 
+            transition: 0.3s;
+        }
+        .btn-prm:hover { background: #d35400; transform: translateY(-2px); color: #fff; }
+
+        .form-control, .form-select {
+            border-radius: 10px;
+            padding: 10px 15px;
+            border: 1px solid #e2e8f0;
+        }
+        .form-control:focus { border-color: var(--prm); box-shadow: 0 0 0 3px rgba(230, 126, 34, 0.1); }
+
+        .search-input-group {
+            max-width: 300px;
+        }
+        .search-input-group .input-group-text {
+            background: #fff;
+            border-right: none;
+            color: #94a3b8;
+            border-radius: 10px 0 0 10px;
+        }
+        .search-input-group .form-control {
+            border-left: none;
+            border-radius: 0 10px 10px 0;
+        }
+
+        #img-preview { 
+            width: 120px; 
+            height: 120px; 
+            object-fit: cover; 
+            border-radius: 20px; 
+            display: none; 
+            margin: 15px auto; 
+            border: 3px solid #fff;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .logout-btn { margin-top: auto; margin-bottom: 20px; color: #ff4757 !important; }
+        .logout-btn:hover { background: rgba(255, 71, 87, 0.1) !important; }
+
+        .table thead th {
+            background: #f1f5f9;
+            text-transform: uppercase;
+            font-size: 12px;
+            letter-spacing: 1px;
+            color: #64748b;
+            border: none;
+            padding: 15px;
+        }
+
+        @media (max-width: 992px) {
+            .sidebar { width: 100%; height: auto; position: relative; padding-bottom: 10px; }
+            .sidebar .nav { flex-direction: row !important; justify-content: center; overflow-x: auto; padding: 0 10px; }
+            .nav-link { margin: 5px; white-space: nowrap; }
+            .main-content { margin-left: 0; padding: 20px; }
+            .logout-btn { margin-top: 5px; }
+            .search-input-group { max-width: 100%; margin-top: 10px; }
+        }
+
+        @media print { 
+            .no-print, .sidebar { display: none !important; } 
+            .main-content { margin-left: 0 !important; padding: 0 !important; } 
+        }
+    </style>
+</head>
+<body>
+
+<div class="sidebar shadow-lg no-print">
+    <div class="sidebar-brand">
+        <h2 class="h4 fw-bold mb-0" id="brand-name" style="color: var(--prm);">YÖNETİM PANELİ</h2>
+    </div>
+    <nav class="nav flex-column mt-3 flex-grow-1">
+        <div class="nav-link active" onclick="showSection('menu-section', this)"><i class="fas fa-utensils"></i> Menü Yönetimi</div>
+        <div class="nav-link" onclick="showSection('sales-section', this)"><i class="fas fa-chart-line"></i> Satış Geçmişi</div>
+        <div class="nav-link" onclick="showSection('staff-section', this)"><i class="fas fa-users-cog"></i> Personel Yönetimi</div>
+        <div class="nav-link" onclick="showSection('qr-section', this)"><i class="fas fa-qrcode"></i> QR Kod Merkezi</div>
+        <div class="nav-link logout-btn" onclick="confirmLogout()"><i class="fas fa-sign-out-alt"></i> Güvenli Çıkış</div>
+    </nav>
+</div>
+
+<div class="main-content">
+    <div id="menu-section" class="section active">
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="card p-4 h-100">
+                    <h5 class="fw-bold mb-3"><i class="fas fa-tags text-warning me-2"></i>Kategori Ekle</h5>
+                    <div class="input-group mb-4">
+                        <input type="text" id="cat-name" class="form-control" placeholder="Örn: Tatlılar">
+                        <button class="btn btn-prm" onclick="saveCategory()"><i class="fas fa-plus"></i></button>
+                    </div>
+                    <h6 class="text-muted small fw-bold mb-3">MEVCUT KATEGORİLER</h6>
+                    <div id="cat-list" class="overflow-auto" style="max-height: 400px;"></div>
+                </div>
+            </div>
+
+            <div class="col-lg-8">
+                <div class="card p-4">
+                    <h5 class="fw-bold mb-3"><i class="fas fa-plus-circle text-success me-2"></i>Yeni Ürün Ekle</h5>
+                    <div class="row g-3 mb-4 p-4 bg-light rounded-4 border">
+                        <div class="col-md-6">
+                            <label class="small fw-bold text-muted">Ürün Adı</label>
+                            <input type="text" id="p-name" class="form-control" placeholder="Örn: Adana Kebap">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="small fw-bold text-muted">Fiyat (TL)</label>
+                            <input type="number" id="p-price" class="form-control" placeholder="0.00">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="small fw-bold text-muted">Kategori</label>
+                            <select id="p-cat" class="form-select"></select>
+                        </div>
+                        <div class="col-md-12 text-center mt-3">
+                            <label class="btn btn-outline-secondary w-100 py-4" style="border-style: dashed; border-width: 2px; cursor: pointer;">
+                                <div id="upload-icon"><i class="fas fa-image fa-2x mb-2"></i><br>Görsel Yüklemek İçin Tıkla</div>
+                                <input type="file" id="p-file" hidden accept="image/*" onchange="previewImage(this)">
+                                <img id="img-preview" src="">
+                            </label>
+                        </div>
+                        <div class="col-12"><button class="btn btn-prm w-100 py-3 mt-2 shadow" onclick="saveProduct()">ÜRÜNÜ SİSTEME EKLE</button></div>
+                    </div>
+                    
+                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold mb-0">Ürün Listesi</h5>
+                        <div class="input-group search-input-group">
+                            <span class="input-group-text"><i class="fas fa-search"></i></span>
+                            <input type="text" id="productSearch" class="form-control" placeholder="Ürün ara..." onkeyup="filterProducts()">
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle" id="product-table">
+                            <thead>
+                                <tr>
+                                    <th>Görsel</th>
+                                    <th>Ürün</th>
+                                    <th>Kategori</th>
+                                    <th>Fiyat</th>
+                                    <th class="text-end">İşlem</th>
+                                </tr>
+                            </thead>
+                            <tbody id="product-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="sales-section" class="section">
+        <div class="row g-4 mb-4">
+            <div class="col-md-6">
+                <div class="card p-4 text-center border-start border-4 border-success">
+                    <h6 class="text-muted fw-bold">TOPLAM KAZANÇ</h6>
+                    <div id="stat-total" class="h2 fw-extrabold text-success mt-2">0.00 TL</div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card p-4 text-center border-start border-4 border-primary">
+                    <h6 class="text-muted fw-bold">TOPLAM SİPARİŞ</h6>
+                    <div id="stat-count" class="h2 fw-extrabold text-primary mt-2">0</div>
+                </div>
+            </div>
+        </div>
+        <div class="card p-4">
+            <h5 class="fw-bold mb-4"><i class="fas fa-history me-2 text-primary"></i>Tamamlanan Siparişler</h5>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>#ID</th>
+                            <th>Masa No</th>
+                            <th>Tarih & Saat</th>
+                            <th>Toplam Tutar</th>
+                            <th class="text-end">İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody id="sales-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="staff-section" class="section">
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="card p-4 h-100">
+                    <h5 class="fw-bold mb-4"><i class="fas fa-user-plus text-primary me-2"></i>Yeni Personel Kaydı</h5>
+                    <div class="mb-3">
+                        <label class="small fw-bold text-muted">Kullanıcı Adı</label>
+                        <input type="text" id="s-username" class="form-control" placeholder="örn: serhan_mutfak">
+                    </div>
+                    <div class="mb-3">
+                        <label class="small fw-bold text-muted">Şifre</label>
+                        <input type="password" id="s-password" class="form-control" placeholder="••••••••">
+                    </div>
+                    <div class="mb-4">
+                        <label class="small fw-bold text-muted">Yetki Rolü</label>
+                        <select id="s-role" class="form-select">
+                            <option value="KITCHEN">Mutfak Ekranı (KITCHEN)</option>
+                            <option value="ADMIN">Yönetici (ADMIN)</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-prm w-100 py-3 shadow" onclick="saveStaff()">PERSONELİ KAYDET</button>
+                </div>
+            </div>
+            <div class="col-lg-8">
+                <div class="card p-4">
+                    <h5 class="fw-bold mb-4">Mevcut Çalışanlar</h5>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Kullanıcı Adı</th>
+                                    <th>Yetki</th>
+                                    <th class="text-end">İşlem</th>
+                                </tr>
+                            </thead>
+                            <tbody id="staff-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="qr-section" class="section">
+        <div class="card p-4 bg-dark text-white shadow-lg border-0 mb-5">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-5">
+                    <label class="mb-2 text-warning fw-bold small"><i class="fas fa-globe me-2"></i>YAYIN ADRESİ (HOST)</label>
+                    <input type="text" id="ip-addr" class="form-control border-0 fw-bold" placeholder="localhost:8080">
+                </div>
+                <div class="col-md-2">
+                    <label class="mb-2 text-warning fw-bold small">MASA SAYISI</label>
+                    <input type="number" id="table-count" class="form-control border-0" value="10">
+                </div>
+                <div class="col-md-5 d-flex gap-2">
+                    <button class="btn btn-prm w-100 py-3 fw-bold shadow" onclick="generateQRs()">QR OLUŞTUR</button>
+                    <button id="pdf-btn" class="btn btn-danger w-100 py-3 fw-bold shadow" onclick="downloadQRAsPDF()" style="display:none;">
+                        <i class="fas fa-file-pdf me-2"></i>PDF İNDİR
+                    </button>
+                </div>
+            </div>
+        </div>
+        <div id="qr-container" class="row g-4"></div>
+    </div>
+</div>
+
+<div class="modal fade" id="orderDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content shadow-lg border-0" style="border-radius: 24px;">
+            <div class="modal-header border-0 p-4 pb-0">
+                <h5 class="modal-title fw-bold" id="detailTitle">Sipariş Detayı</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div id="orderItemsList" class="mb-4"></div>
+                <div class="p-3 bg-light rounded-4 d-flex justify-content-between align-items-center">
+                    <span class="h6 fw-bold mb-0">Genel Toplam:</span>
+                    <span class="h4 fw-bold text-success mb-0" id="detailTotal">0.00 TL</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API_BASE = window.location.origin + "/api";
+    let allOrders = [];
+
+    const toast = (msg, icon = 'success') => {
+        Swal.mixin({
+            toast: true,
+            position: 'top-end',
+            showConfirmButton: false,
+            timer: 2500,
+            timerProgressBar: true,
+            background: '#fff'
+        }).fire({ icon, title: msg });
+    };
+
+    const confirmAction = async (title, text) => {
+        const result = await Swal.fire({
+            title: title,
+            text: text,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#e67e22',
+            cancelButtonColor: '#94a3b8',
+            confirmButtonText: 'Evet, Devam Et',
+            cancelButtonText: 'İptal',
+            reverseButtons: true
+        });
+        return result.isConfirmed;
+    };
+
+    function showSection(id, el) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+        el.classList.add('active');
+        
+        if(id === 'menu-section') { fetchCategories(); fetchProducts(); }
+        if(id === 'sales-section') fetchSales();
+        if(id === 'staff-section') fetchStaff();
+    }
+
+    function filterProducts() {
+        const searchTerm = document.getElementById('productSearch').value.toLowerCase();
+        const rows = document.querySelectorAll('#product-tbody tr');
+        rows.forEach(row => {
+            const productName = row.cells[1].innerText.toLowerCase();
+            const categoryName = row.cells[2].innerText.toLowerCase();
+            if (productName.includes(searchTerm) || categoryName.includes(searchTerm)) {
+                row.style.display = "";
+            } else {
+                row.style.display = "none";
+            }
+        });
+    }
+
+    // --- CATEGORY FUNCTIONS ---
+    async function fetchCategories() {
+        try {
+            const res = await fetch(`${API_BASE}/categories/restaurant/${resId}`);
+            const cats = await res.json();
+            document.getElementById('p-cat').innerHTML = '<option value="">Kategori Seçin...</option>' + 
+                cats.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+            
+            document.getElementById('cat-list').innerHTML = cats.map(c => `
+                <div class="d-flex justify-content-between p-3 border rounded-4 align-items-center bg-white mb-2 shadow-sm border-light">
+                    <span class="fw-semibold text-dark">${c.name}</span>
+                    <button class="btn btn-sm btn-outline-danger border-0" onclick="deleteCategory(${c.id})"><i class="fas fa-trash-alt"></i></button>
+                </div>
+            `).join('');
+        } catch (err) { console.error("Kategori yükleme hatası:", err); }
+    }
+
+    async function saveCategory() {
+        const name = document.getElementById('cat-name').value.trim();
+        if(!name) return toast("Kategori adı boş olamaz", "warning");
+        try {
+            const res = await fetch(`${API_BASE}/categories`, { 
+                method: 'POST', 
+                headers: {'Content-Type': 'application/json'}, 
+                body: JSON.stringify({ name, restaurant: { id: resId } }) 
+            });
+            if(res.ok) { document.getElementById('cat-name').value = ''; fetchCategories(); toast("Kategori eklendi"); }
+        } catch (err) { toast("Hata oluştu", "error"); }
+    }
+
+    async function deleteCategory(id) {
+        if(!(await confirmAction("Kategoriyi Sil?", "Bu kategoriye bağlı tüm ürünler de silinecektir!"))) return;
+        try {
+            const res = await fetch(`${API_BASE}/categories/${id}`, { method: 'DELETE' });
+            if(res.ok) { fetchCategories(); fetchProducts(); toast("Kategori silindi"); }
+        } catch (err) { toast("Silinemedi", "error"); }
+    }
+
+    // --- PRODUCT FUNCTIONS ---
+    async function fetchProducts() {
+        try {
+            const res = await fetch(`${API_BASE}/products/restaurant/${resId}`);
+            const prods = await res.json();
+            document.getElementById('product-tbody').innerHTML = prods.map(p => `
+                <tr>
+                    <td><img src="${p.imageUrl}" class="rounded-4 border shadow-sm" style="width:50px;height:50px;object-fit:cover"></td>
+                    <td><div class="fw-bold">${p.name}</div><small class="text-muted">ID: #${p.id}</small></td>
+                    <td><span class="badge bg-light text-dark px-3 py-2 border">${p.category?.name || '-'}</span></td>
+                    <td class="fw-bold text-dark">${parseFloat(p.price).toFixed(2)} TL</td>
+                    <td class="text-end">
+                        <button class="btn btn-sm btn-light text-danger rounded-pill" onclick="deleteProduct(${p.id})"><i class="fas fa-trash"></i> Sil</button>
+                    </td>
+                </tr>
+            `).join('');
+            filterProducts();
+        } catch (err) { console.error(err); }
+    }
+
+    async function saveProduct() {
+        const name = document.getElementById('p-name').value.trim();
+        const price = document.getElementById('p-price').value;
+        const catId = document.getElementById('p-cat').value;
+        const fileInput = document.getElementById('p-file');
+        
+        if(!name || !price || !catId) return toast("Lütfen tüm zorunlu alanları doldurun", "warning");
+        let imageUrl = "https://res.cloudinary.com/dyl7n3ino/image/upload/v1770554419/no-image.png"; 
+        Swal.fire({ title: 'Yükleniyor...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+        if (fileInput.files.length > 0) {
+            const formData = new FormData();
+            formData.append("file", fileInput.files[0]);
+            try {
+                const uploadRes = await fetch(`${API_BASE}/upload`, { method: 'POST', body: formData });
+                const uploadData = await uploadRes.json();
+                imageUrl = uploadData.url;
+            } catch (err) { console.error("Upload hatası"); }
+        }
+
+        try {
+            await fetch(`${API_BASE}/products`, { 
+                method: 'POST', 
+                headers: {'Content-Type': 'application/json'}, 
+                body: JSON.stringify({ 
+                    name, price: parseFloat(price), imageUrl, 
+                    restaurant: { id: resId }, category: { id: catId }, available: true 
+                }) 
+            });
+            document.getElementById('p-name').value = ''; 
+            document.getElementById('p-price').value = '';
+            document.getElementById('img-preview').style.display = 'none';
+            document.getElementById('upload-icon').style.display = 'block';
+            Swal.close();
+            fetchProducts(); 
+            toast("Ürün başarıyla eklendi");
+        } catch (err) { Swal.close(); toast("Kayıt başarısız", "error"); }
+    }
+
+    async function deleteProduct(id) {
+        if(!(await confirmAction("Ürünü Sil?", "Bu ürün kalıcı olarak kaldırılacaktır."))) return;
+        try {
+            const res = await fetch(`${API_BASE}/products/${id}`, { method: 'DELETE' });
+            if(res.ok) { fetchProducts(); toast("Ürün silindi"); }
+        } catch (err) { toast("Hata oluştu", "error"); }
+    }
+
+    // --- SALES FUNCTIONS ---
+    async function fetchSales() {
+        try {
+            const res = await fetch(`${API_BASE}/orders/restaurant/${resId}`);
+            const data = await res.json();
+            allOrders = data.filter(o => o.status === 'COMPLETED');
+            let total = 0;
+            const tbody = document.getElementById('sales-tbody');
+            tbody.innerHTML = allOrders.map(o => {
+                total += o.totalPrice; 
+                return `<tr><td>#${o.id}</td><td class="fw-bold text-dark">Masa ${o.tableNo}</td><td class="small text-muted">${new Date(o.createdAt).toLocaleString('tr-TR')}</td><td class="fw-bold text-success">${o.totalPrice.toFixed(2)} TL</td><td class="text-end"><button class="btn btn-sm btn-outline-primary rounded-pill px-3" onclick="viewOrderDetail(${o.id})">Detay</button></td></tr>`;
+            }).join('');
+            document.getElementById('stat-total').innerText = total.toLocaleString('tr-TR', {minimumFractionDigits:2}) + " TL";
+            document.getElementById('stat-count').innerText = allOrders.length;
+        } catch (e) { toast("Veriler çekilemedi", "error"); }
+    }
+
+    function viewOrderDetail(orderId) {
+        const order = allOrders.find(o => o.id === orderId);
+        if(!order) return;
+        document.getElementById('detailTitle').innerText = `Masa ${order.tableNo} | Sipariş #${order.id}`;
+        document.getElementById('detailTotal').innerText = `${order.totalPrice.toFixed(2)} TL`;
+        const list = document.getElementById('orderItemsList');
+        list.innerHTML = order.items.map(item => `<div class="d-flex justify-content-between align-items-center mb-3 p-3 rounded-4 bg-light border-0"><div><div class="fw-bold text-dark">${item.product?.name || item.productName || 'Ürün'}</div><small class="text-muted">${item.quantity} Adet x ${item.price.toFixed(2)} TL</small></div><div class="fw-bold">${(item.quantity * item.price).toFixed(2)} TL</div></div>`).join('');
+        new bootstrap.Modal(document.getElementById('orderDetailModal')).show();
+    }
+
+    // --- STAFF FUNCTIONS ---
+    async function fetchStaff() {
+        try {
+            const res = await fetch(`${API_BASE}/users/restaurant/${resId}`);
+            const users = await res.json();
+            document.getElementById('staff-tbody').innerHTML = users.map(u => `
+                <tr>
+                    <td class="fw-bold text-dark"><i class="fas fa-user-circle me-2 text-muted"></i>${u.username}</td>
+                    <td><span class="badge ${u.role === 'ADMIN' ? 'bg-danger' : 'bg-info'} px-3">${u.role}</span></td>
+                    <td class="text-end">
+                        ${u.username !== sessionStorage.getItem('username') ? 
+                          `<button class="btn btn-sm btn-light text-danger rounded-pill" onclick="deleteStaff(${u.id})"><i class="fas fa-user-minus"></i> SİL</button>` : 
+                          `<span class="badge bg-secondary">Aktif Oturum</span>`}
+                    </td>
+                </tr>
+            `).join('');
+        } catch (err) { console.error("Personel listeleme hatası:", err); }
+    }
+
+    async function saveStaff() {
+        const username = document.getElementById('s-username').value.trim();
+        const password = document.getElementById('s-password').value.trim();
+        const role = document.getElementById('s-role').value;
+        if(!username || !password) return toast("Kullanıcı adı ve şifre zorunludur", "warning");
+
+        try {
+            const res = await fetch(`${API_BASE}/users/register`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ username, password, role, restaurant: { id: resId } })
+            });
+            if(res.ok) {
+                toast("Personel başarıyla kaydedildi");
+                document.getElementById('s-username').value = '';
+                document.getElementById('s-password').value = '';
+                fetchStaff();
+            } else {
+                toast("Hata: Kullanıcı adı zaten kullanımda olabilir.", "error");
+            }
+        } catch (err) { toast("Sunucu hatası", "error"); }
+    }
+
+    async function deleteStaff(id) {
+        if(!(await confirmAction("Personeli Sil?", "Bu personelin panele erişimi tamamen engellenecektir."))) return;
+        try {
+            const res = await fetch(`${API_BASE}/users/${id}`, { method: 'DELETE' });
+            if(res.ok) { fetchStaff(); toast("Personel silindi"); }
+        } catch (err) { toast("Hata oluştu", "error"); }
+    }
+
+    // --- QR & PDF FUNCTIONS ---
+    function generateQRs() {
+        const addr = document.getElementById('ip-addr').value;
+        const count = document.getElementById('table-count').value;
+        const cont = document.getElementById('qr-container');
+        cont.innerHTML = "";
+        if(!addr) return toast("Lütfen yayın adresini girin!", "error");
+        
+        toast(`${count} QR üretiliyor...`, "info");
+        for(let i=1; i<=count; i++) {
+            const div = document.createElement('div');
+            div.className = "col-sm-6 col-md-4 col-lg-3 text-center mb-4";
+            div.innerHTML = `
+                <div class="card p-4 shadow-sm border-0 bg-white qr-card">
+                    <h5 class="fw-bold mb-3 text-dark">MASA ${i}</h5>
+                    <div id="q-${i}" class="d-flex justify-content-center mb-3 p-2 bg-white rounded-3 border"></div>
+                    <div class="small fw-bold text-uppercase" style="color:var(--prm); font-size:10px; letter-spacing:1px;">GÜVENLİ QR MENÜ SİSTEMİ</div>
+                </div>`;
+            cont.appendChild(div);
+            const fullUrl = `${window.location.protocol}//${addr}/menu.html?masa=${i}&resId=${resId}`;
+            new QRCode(document.getElementById(`q-${i}`), { text: fullUrl, width: 160, height: 160 });
+        }
+        document.getElementById('pdf-btn').style.display = 'block';
+    }
+
+    async function downloadQRAsPDF() {
+        const element = document.getElementById('qr-container');
+        const resName = sessionStorage.getItem('restaurantName') || "Restoran";
+        const btn = document.getElementById('pdf-btn');
+        
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Hazırlanıyor...';
+        
+        const opt = {
+            margin: [10, 10],
+            filename: `${resName}_QR_Kodlari.pdf`,
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2, useCORS: true },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        };
+
+        try {
+            await html2pdf().set(opt).from(element).save();
+            toast("PDF Başarıyla İndirildi");
+        } catch (err) {
+            toast("PDF oluşturma hatası", "error");
+        } finally {
+            btn.innerHTML = '<i class="fas fa-file-pdf me-2"></i>PDF İNDİR';
+        }
+    }
+
+    async function confirmLogout() {
+        const res = await Swal.fire({
+            title: 'Çıkış Yapılsın mı?',
+            text: "Oturumunuz güvenli bir şekilde sonlandırılacak.",
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#ff4757',
+            cancelButtonColor: '#94a3b8',
+            confirmButtonText: 'Evet, Çıkış Yap',
+            cancelButtonText: 'İptal',
+            reverseButtons: true
+        });
+        if(res.isConfirmed) logout();
+    }
+
+    function previewImage(input) {
+        const preview = document.getElementById('img-preview');
+        const icon = document.getElementById('upload-icon');
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = e => { preview.src = e.target.result; preview.style.display = 'block'; icon.style.display = 'none'; };
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+
+    window.onload = () => {
+        const resName = sessionStorage.getItem('restaurantName');
+        if(resName) { document.getElementById('brand-name').innerText = resName.toUpperCase(); }
+        fetchCategories(); fetchProducts();
+        document.getElementById('ip-addr').value = window.location.host;
+    };
+</script>
+</body>
+</html>

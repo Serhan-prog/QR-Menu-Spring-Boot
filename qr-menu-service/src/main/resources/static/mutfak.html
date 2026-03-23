@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mutfak Ekranı | QR Menü SaaS</title>
+    <link rel="icon" type="image/png" href="/uploads/mutfak.png">
+    
+    <script>
+        const role = sessionStorage.getItem('userRole');
+        const restaurantId = sessionStorage.getItem('restaurantId');
+        const username = sessionStorage.getItem('username');
+
+        if (role !== 'KITCHEN' && role !== 'ADMIN') {
+            window.location.href = 'login.html';
+        }
+        
+        function logout() {
+            sessionStorage.clear();
+            window.location.href = 'login.html';
+        }
+    </script>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@400;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        :root { 
+            --pending: #f1c40f; 
+            --preparing: #3498db; 
+            --completed: #2ecc71; 
+            --dark-bg: #0f172a; 
+            --card-bg: #1e293b; 
+            --accent: #e67e22;
+            --danger: #ff4757;
+            --text-main: #f1f5f9;
+        }
+        
+        body { 
+            font-family: 'Outfit', sans-serif; 
+            background: var(--dark-bg); 
+            color: var(--text-main); 
+            margin: 0; 
+            padding: 20px; 
+            overflow-x: hidden;
+        }
+
+        .swal2-popup {
+            background-color: var(--card-bg) !important;
+            color: var(--text-main) !important;
+            border-radius: 20px !important;
+        }
+
+        .main-layout {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 25px;
+        }
+
+        .header { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            background: var(--card-bg); 
+            padding: 15px 30px; 
+            border-radius: 20px; 
+            margin-bottom: 25px; 
+            border-bottom: 5px solid var(--accent);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .header h1 { 
+            font-family: 'Bebas Neue', cursive; 
+            font-size: 2rem; 
+            margin: 0; 
+            letter-spacing: 2px; 
+            color: var(--accent);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .header-actions { display: flex; align-items: center; gap: 15px; }
+
+        .live-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 800;
+            background: rgba(0,0,0,0.5);
+            padding: 8px 18px;
+            border-radius: 12px;
+            font-size: 1rem;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .logout-btn {
+            background: var(--danger);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .logout-btn:hover { transform: scale(1.05); filter: brightness(1.2); }
+
+        .pulse-dot {
+            width: 12px;
+            height: 12px;
+            background: var(--completed);
+            border-radius: 50%;
+            animation: pulse-animation 1.5s infinite;
+        }
+
+        @keyframes pulse-animation { 0% { box-shadow: 0 0 0 0px rgba(46, 204, 113, 0.7); } 100% { box-shadow: 0 0 0 12px rgba(46, 204, 113, 0); } }
+
+        .order-grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); 
+            gap: 20px; 
+            align-content: start;
+        }
+
+        .order-card { 
+            background: var(--card-bg); 
+            border-radius: 24px; 
+            padding: 20px; 
+            display: flex;
+            flex-direction: column;
+            border: 2px solid rgba(255,255,255,0.05);
+            min-height: 280px;
+            position: relative;
+            transition: 0.3s;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+
+        .order-card.PENDING { border-top: 10px solid var(--pending); }
+        .order-card.PREPARING { border-top: 10px solid var(--preparing); }
+
+        .table-badge { 
+            font-size: 1.6rem; 
+            font-weight: 900; 
+            background: rgba(255,255,255,0.1);
+            padding: 5px 15px;
+            border-radius: 15px;
+            color: #fff;
+        }
+
+        .timer-badge {
+            font-size: 0.85rem;
+            font-weight: 600;
+            background: rgba(0,0,0,0.3);
+            padding: 4px 10px;
+            border-radius: 8px;
+            color: #cbd5e1;
+        }
+
+        .items-container { 
+            background: rgba(0,0,0,0.2); 
+            border-radius: 16px; 
+            padding: 15px; 
+            margin: 15px 0;
+            flex-grow: 1;
+            border: 1px solid rgba(255,255,255,0.03);
+        }
+
+        .item-line { 
+            display: flex; 
+            justify-content: space-between; 
+            padding: 10px 0; 
+            border-bottom: 1px solid rgba(255,255,255,0.05); 
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .item-line:last-child { border-bottom: none; }
+
+        .count-tag { 
+            background: var(--accent); 
+            border-radius: 8px; 
+            padding: 2px 10px;
+            font-weight: 900;
+        }
+
+        .action-area { display: flex; gap: 10px; margin-top: 10px; }
+        .btn-action { 
+            flex: 2;
+            border: none; 
+            padding: 15px; 
+            border-radius: 14px; 
+            font-weight: 900; 
+            color: white;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: 0.2s;
+        }
+        
+        .btn-action:active { transform: scale(0.95); }
+
+        .btn-cancel { flex: 1; background: #334155; font-size: 0.8rem; }
+        .btn-start { background: var(--preparing); box-shadow: 0 4px 15px rgba(52, 152, 219, 0.3); }
+        .btn-finish { background: var(--completed); box-shadow: 0 4px 15px rgba(46, 204, 113, 0.3); }
+
+        .waiter-panel {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 20px;
+            border: 1px solid rgba(255,255,255,0.05);
+            height: fit-content;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            position: sticky;
+            top: 20px;
+        }
+
+        .waiter-panel h3 {
+            font-family: 'Bebas Neue', cursive;
+            letter-spacing: 1px;
+            color: var(--danger);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 0;
+        }
+        
+        .call-card {
+            background: linear-gradient(135deg, var(--danger) 0%, #b91c1c 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 16px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            animation: slideIn 0.3s ease-out;
+            box-shadow: 0 5px 15px rgba(255, 71, 87, 0.3);
+        }
+
+        @keyframes slideIn { from { transform: translateX(30px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+        .btn-resolve {
+            background: rgba(255,255,255,0.3);
+            border: none;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.2s;
+        }
+
+        .btn-resolve:hover { background: white; color: var(--danger); }
+
+        .empty-state { text-align: center; opacity: 0.4; padding: 40px 20px; font-weight: 600; }
+
+        @media (max-width: 992px) {
+            .main-layout { grid-template-columns: 1fr; }
+            .waiter-panel { order: -1; position: static; }
+            .header { flex-direction: column; text-align: center; gap: 15px; }
+        }
+    </style>
+</head>
+<body>
+
+    <audio id="orderSound" src="https://assets.mixkit.co/active_storage/sfx/2358/2358-preview.mp3"></audio>
+    <audio id="bellSound" src="https://assets.mixkit.co/active_storage/sfx/1066/1066-preview.mp3"></audio>
+
+    <div class="header">
+        <h1>
+            <i class="fas fa-utensils"></i> 
+            <span id="res-name-display">YÜKLENİYOR...</span>
+        </h1>
+        <div class="header-actions">
+            <div class="live-status">
+                <div class="pulse-dot"></div>
+                AKTİF SİPARİŞ: <span id="order-count">0</span>
+            </div>
+            <button class="logout-btn" onclick="confirmLogout()">
+                <i class="fas fa-power-off"></i>
+            </button>
+        </div>
+    </div>
+
+    <div class="main-layout">
+        <div id="order-grid" class="order-grid">
+            <div class="empty-state">Siparişler yükleniyor...</div>
+        </div>
+
+        <div class="waiter-panel">
+            <h3><i class="fas fa-bell"></i> GARSON ÇAĞRILARI</h3>
+            <div id="waiter-calls-container">
+                <div class="empty-state">Çağrı yok</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = window.location.origin + "/api";
+        const toast = (msg, icon = 'success') => Swal.mixin({ toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 }).fire({ icon, title: msg });
+        
+        let lastOrderCount = -1;
+        let lastCallCount = -1;
+
+        // Siparişlerin geliş zamanını hesaplayan yardımcı
+        function getTimeAgo(dateString) {
+            const diff = Math.floor((new Date() - new Date(dateString)) / 60000);
+            return diff < 1 ? 'Şimdi' : `${diff} dk önce`;
+        }
+
+        async function fetchData() {
+            if (!restaurantId || restaurantId === "0") return;
+            try {
+                // 1. Siparişleri Çek
+                const orderRes = await fetch(`${API_BASE}/orders/restaurant/${restaurantId}`);
+                if (!orderRes.ok) throw new Error();
+                const allOrders = await orderRes.json();
+                const kitchenOrders = allOrders.filter(o => o.status === 'PENDING' || o.status === 'PREPARING');
+                
+                // Yeni sipariş gelmişse ses çal
+                if (lastOrderCount !== -1 && kitchenOrders.length > lastOrderCount) {
+                    document.getElementById('orderSound').play().catch(() => {});
+                }
+                lastOrderCount = kitchenOrders.length;
+                document.getElementById('order-count').innerText = kitchenOrders.length;
+                renderOrders(kitchenOrders);
+
+                // 2. Garson Çağrılarını Çek
+                const callRes = await fetch(`${API_BASE}/orders/waiter-calls/${restaurantId}`);
+                if (callRes.ok) {
+                    const myCalls = await callRes.json();
+                    const callArray = Object.keys(myCalls);
+                    if (lastCallCount !== -1 && callArray.length > lastCallCount) {
+                        document.getElementById('bellSound').play().catch(() => {});
+                    }
+                    lastCallCount = callArray.length;
+                    renderCalls(callArray);
+                }
+            } catch (err) { console.error("Bağlantı Hatası"); }
+        }
+
+        function renderOrders(orders) {
+            const grid = document.getElementById('order-grid');
+            if (orders.length === 0) {
+                grid.innerHTML = '<div class="empty-state" style="grid-column: 1/-1;">ŞU AN BEKLEYEN SİPARİŞ YOK</div>';
+                return;
+            }
+
+            grid.innerHTML = orders.sort((a,b) => a.id - b.id).map(order => {
+                const isPrep = order.status === 'PREPARING';
+                const itemsHtml = order.items && order.items.length > 0 ? 
+                    order.items.map(item => `
+                        <div class="item-line">
+                            <span>${item.product?.name || 'Ürün'}</span> 
+                            <span class="count-tag">x${item.quantity}</span>
+                        </div>
+                    `).join('') : '<div class="empty-state">Detay yok</div>';
+
+                return `
+                    <div class="order-card ${order.status}">
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                            <div>
+                                <div class="table-badge">Masa ${order.tableNo}</div>
+                                <div class="timer-badge" style="margin-top:8px;">
+                                    <i class="far fa-clock"></i> ${getTimeAgo(order.createdAt)}
+                                </div>
+                            </div>
+                            <div style="text-align:right">
+                                <span style="font-size:0.8rem; opacity:0.5; font-weight:bold;">#${order.id}</span><br>
+                                <span class="badge ${isPrep ? 'bg-primary' : 'bg-warning'}" style="font-size:0.6rem">
+                                    ${isPrep ? 'HAZIRLANIYOR' : 'YENİ'}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="items-container">${itemsHtml}</div>
+                        <div class="action-area">
+                            <button class="btn-action ${isPrep ? 'btn-finish' : 'btn-start'}" 
+                                    onclick="changeStatus(${order.id}, '${isPrep ? 'COMPLETED' : 'PREPARING'}', 'Masa ${order.tableNo}')">
+                                ${isPrep ? '<i class="fas fa-check-double"></i> TAMAMLA' : '<i class="fas fa-fire"></i> HAZIRLA'}
+                            </button>
+                            <button class="btn-action btn-cancel" onclick="changeStatus(${order.id}, 'CANCELLED', 'Masa ${order.tableNo}')">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderCalls(calls) {
+            const container = document.getElementById('waiter-calls-container');
+            if (calls.length === 0) {
+                container.innerHTML = '<div class="empty-state">Aktif çağrı bulunmuyor.</div>';
+                return;
+            }
+            container.innerHTML = calls.map(table => `
+                <div class="call-card">
+                    <span style="font-weight:900; font-size:1.2rem;"><i class="fas fa-hand-point-up"></i> MASA ${table}</span>
+                    <button class="btn-resolve" onclick="resolveCall('${table}')"><i class="fas fa-check"></i></button>
+                </div>
+            `).join('');
+        }
+
+        async function changeStatus(id, newStatus, tableName) {
+            const isDelete = newStatus === 'CANCELLED';
+            const result = await Swal.fire({
+                title: isDelete ? 'İptal edilsin mi?' : 'Durum güncellensin mi?',
+                text: `${tableName} için işlem yapılacak.`,
+                icon: isDelete ? 'warning' : 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Evet',
+                cancelButtonText: 'Vazgeç',
+                confirmButtonColor: isDelete ? '#ff4757' : (newStatus === 'COMPLETED' ? '#2ecc71' : '#3498db')
+            });
+
+            if (result.isConfirmed) {
+                try {
+                    const res = await fetch(`${API_BASE}/orders/${id}/status?status=${newStatus}`, { method: 'PATCH' });
+                    if(res.ok) { fetchData(); toast("Güncellendi"); }
+                } catch (err) { toast("Hata!", "error"); }
+            }
+        }
+
+        async function resolveCall(tableNo) {
+            try {
+                const response = await fetch(`${API_BASE}/orders/waiter-call/${restaurantId}/${tableNo}`, { method: 'DELETE' });
+                if(response.ok) { fetchData(); toast(`Masa ${tableNo} kapatıldı`); }
+            } catch (err) { console.error(err); }
+        }
+
+        async function confirmLogout() {
+            const res = await Swal.fire({
+                title: 'Çıkış Yapılsın mı?',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Çıkış Yap',
+                cancelButtonText: 'İptal',
+                confirmButtonColor: '#ff4757'
+            });
+            if(res.isConfirmed) logout();
+        }
+
+        window.onload = () => {
+            const resName = sessionStorage.getItem('restaurantName');
+            document.getElementById('res-name-display').innerText = (resName || "QR MENÜ") + " MUTFAK";
+            fetchData();
+            // Her 5 saniyede bir verileri tazele
+            setInterval(fetchData, 5000);
+        };
+    </script>
+</body>
+</html>
